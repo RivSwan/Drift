@@ -1,0 +1,338 @@
+/* ============================================================
+   Drift — transparent Casio-style floating clock
+   ============================================================ */
+
+@font-face {
+  font-family: "DSEG7 Classic";
+  src: url("./assets/fonts/DSEG7Classic-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DSEG7 Classic";
+  src: url("./assets/fonts/DSEG7Classic-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --radius: 10px;
+}
+
+/* 反显: translucent black LCD (default) */
+html[data-theme="dark"] {
+  --screen-bg: rgba(10, 12, 8, 0.72);
+  --screen-edge: rgba(0, 0, 0, 0.6);
+  --seg-on: #e0e8cf;
+  --seg-ghost: rgba(196, 203, 179, 0.07);
+  --label-on: rgba(214, 220, 194, 0.92);
+  --label-dim: rgba(214, 220, 194, 0.42);
+  --grip: rgba(196, 203, 179, 0.45);
+}
+
+/* 磨砂白: near-white frosted glass, barely-there on light wallpapers */
+html[data-theme="white"] {
+  --screen-bg: rgba(252, 252, 250, 0.42);
+  --screen-edge: rgba(0, 0, 0, 0.1);
+  --seg-on: #1a1a1a;
+  --seg-ghost: rgba(26, 26, 26, 0.05);
+  --label-on: rgba(26, 26, 26, 0.78);
+  --label-dim: rgba(26, 26, 26, 0.36);
+  --grip: rgba(26, 26, 26, 0.28);
+}
+
+/* 炭灰: neutral dark grey, softer than pure black */
+html[data-theme="graphite"] {
+  --screen-bg: rgba(44, 46, 50, 0.72);
+  --screen-edge: rgba(0, 0, 0, 0.5);
+  --seg-on: #e8e8e4;
+  --seg-ghost: rgba(232, 232, 228, 0.07);
+  --label-on: rgba(232, 232, 228, 0.9);
+  --label-dim: rgba(232, 232, 228, 0.4);
+  --grip: rgba(232, 232, 228, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---- LCD screen (fills the whole window, no case) ----------- */
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 5% 5.5%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 2px,
+      rgba(0, 0, 0, 0.025) 2px,
+      rgba(0, 0, 0, 0.025) 3px
+    ),
+    var(--screen-bg);
+  border: 1px solid var(--screen-edge);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.08);
+  container-type: size;
+  cursor: default;
+}
+
+/* ---- Status strip ------------------------------------------ */
+.status-strip {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(6px, 1.9cqw, 11px);
+  letter-spacing: 0.08em;
+  color: var(--label-dim);
+  font-weight: 700;
+}
+.status-left { display: flex; gap: 0.9em; }
+.brand {
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--label-dim);
+}
+.indicator.on {
+  color: var(--label-on);
+}
+
+/* ---- Time area (large main + inline smaller sub) ----------- */
+.time-area {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time-stack {
+  position: relative;
+  display: inline-block;
+  font-family: "DSEG7 Classic", monospace;
+  font-weight: 700;
+  line-height: 1;
+  font-size: clamp(20px, 19cqw, 108px);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* value defines the box; ghost overlays it exactly */
+.value {
+  position: relative;
+  display: block;
+  color: var(--seg-on);
+}
+
+/* countdown finished: blink the whole readout */
+.screen.is-finished .time-stack {
+  animation: finish-blink 0.6s steps(1, end) infinite;
+}
+@keyframes finish-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+/* timer digits: clickable when the timer is editable (idle / set / finished) */
+.view { display: inline; }
+.view[hidden] { display: none !important; }
+.time-stack.is-editable .digit {
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.time-stack .digit.is-selected {
+  animation: digit-blink 0.5s steps(1, end) infinite;
+}
+@keyframes digit-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.2; }
+}
+
+/* vertical up/down stepper, placed to the right of the digits */
+.stepper[hidden] { display: none !important; }
+.stepper {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6%;
+  margin-left: 3%;
+  -webkit-app-region: no-drag;
+}
+.step-btn {
+  width: 100%;
+  aspect-ratio: 1.4 / 1;
+  border: none;
+  background: transparent;
+  color: var(--label-dim);
+  font-size: clamp(9px, 4cqw, 22px);
+  line-height: 1;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.step-btn:hover {
+  background: color-mix(in srgb, var(--seg-on) 14%, transparent);
+  color: var(--label-on);
+}
+.step-btn:active,
+.step-btn.is-armed {
+  background: color-mix(in srgb, var(--seg-on) 26%, transparent);
+  color: var(--label-on);
+}
+.ghost {
+  position: absolute;
+  inset: 0;
+  color: var(--seg-ghost);
+}
+
+/* sub readout (seconds in clock, centiseconds in stopwatch):
+   inline after the main digits, smaller and baseline-aligned */
+.sub {
+  display: inline-block;
+  font-size: 0.6em;
+  line-height: 1;
+  margin-left: 0.08em;
+  vertical-align: baseline;
+}
+.value .sub { color: var(--seg-on); }
+#sub-sep { margin-right: 0.02em; }
+
+/* ---- Footer buttons ---------------------------------------- */
+.screen-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 2%;
+}
+.lcd-btn {
+  flex: 1;
+  padding: 1px 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: clamp(5px, 1.5cqw, 8px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--label-dim);
+  cursor: pointer;
+  border-radius: 3px;
+  -webkit-app-region: no-drag;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.lcd-btn:hover {
+  background: color-mix(in srgb, var(--seg-on) 12%, transparent);
+  color: var(--label-on);
+}
+.lcd-btn:active {
+  background: color-mix(in srgb, var(--seg-on) 22%, transparent);
+}
+.lcd-btn.is-active {
+  color: var(--label-on);
+}
+.lcd-btn.is-disabled {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ---- Resize hit area (invisible, keeps grip-drag resize) -- */
+.resize-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  -webkit-app-region: no-drag;
+  z-index: 5;
+}
+
+/* ---- Responsive density via container queries -------------
+   .screen is a size container, so these fire as the window is
+   resized. Two compact tiers:
+   - <= 260px: hide the top status strip
+   - <= 200px: minimal mode — only the time + resize grip       */
+@container (max-width: 260px) {
+  .status-strip { display: none; }
+}
+@container (max-width: 200px) {
+  .screen { padding: 2% 3%; }
+  .screen-footer { display: none; }
+  .stepper { display: none !important; }
+  .time-stack { font-size: clamp(18px, 21cqw, 108px); }
+  .sub { margin-left: 0.05em; }
+}
+
+/* ---- Context menu ------------------------------------------ */
+.context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 168px;
+  padding: 5px;
+  border-radius: 8px;
+  background: #23252a;
+  border: 1px solid #00000080;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  font-size: 12px;
+  color: #e4e6ea;
+  -webkit-app-region: no-drag;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.menu-item:hover { background: #3a3d44; }
+.menu-check {
+  width: 14px;
+  text-align: center;
+  color: #8ab4f8;
+}
+.menu-check:not(.active) { visibility: hidden; }
+.menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: #ffffff1a;
+}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drift</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="screen">
+      <!-- top status strip -->
+      <div class="status-strip">
+        <div class="status-left">
+          <span class="indicator" id="ind-alarm" title="Alarm (off)">ALM</span>
+          <span class="indicator" id="ind-sig" title="Hourly signal (off)">SIG</span>
+          <span class="indicator on" id="ind-mode" title="当前模式">CLK</span>
+        </div>
+        <div class="status-right">
+          <span class="brand">DRIFT</span>
+        </div>
+      </div>
+
+      <!-- main readout:
+           clock = HH:MM large + :SS small (plain text)
+           timer = target HH:MM when idle/setting, remaining HH:MM:SS when running -->
+      <div class="time-area" id="time-area">
+        <div class="time-stack" id="time-stack">
+          <span class="ghost">88:88<span class="sub">:88</span></span>
+          <span class="value">
+            <!-- clock view: plain HH:MM -->
+            <span class="view view-clock" id="view-clock">00:00</span>
+            <!-- timer view: per-digit HH:MM so each can blink in set mode -->
+            <span class="view view-timer" id="view-timer" hidden>
+              <span class="digit" data-pos="0">0</span><span class="digit" data-pos="1">0</span><span class="sep">:</span><span class="digit" data-pos="2">0</span><span class="digit" data-pos="3">0</span>
+            </span>
+            <span class="sub" id="value-sub"><span id="sub-sep">:</span><span id="sub-val">00</span></span>
+          </span>
+        </div>
+        <!-- up/down stepper (visible in timer mode when not running) -->
+        <div class="stepper" id="stepper" hidden>
+          <button class="step-btn" data-step="1" title="增加当前位" tabindex="-1">▲</button>
+          <button class="step-btn" data-step="-1" title="减少当前位" tabindex="-1">▼</button>
+        </div>
+      </div>
+
+      <div class="screen-footer">
+        <button class="lcd-btn" data-action="theme" title="切换配色">COLOR</button>
+        <button class="lcd-btn" data-action="mode" title="时钟 / 倒计时切换">MODE</button>
+        <button class="lcd-btn" data-action="start" id="btn-start" title="开始 / 暂停 / 继续">START</button>
+        <button class="lcd-btn" data-action="reset" id="btn-reset" title="设置时：下一位；待机：设置目标时刻；暂停：归零">RESET</button>
+      </div>
+
+      <!-- resize grip (bottom-right) -->
+      <div class="resize-grip" id="resize-grip" title="Drag to resize"></div>
+    </div>
+
+    <!-- custom right-click menu -->
+    <nav class="context-menu" id="context-menu" hidden>
+      <button class="menu-item" data-theme="dark">
+        <span class="menu-label">反显黑</span>
+        <span class="menu-check" data-check="theme">✓</span>
+      </button>
+      <button class="menu-item" data-theme="white">
+        <span class="menu-label">磨砂白</span>
+        <span class="menu-check" data-check="theme">✓</span>
+      </button>
+      <button class="menu-item" data-theme="graphite">
+        <span class="menu-label">炭灰</span>
+        <span class="menu-check" data-check="theme">✓</span>
+      </button>
+      <div class="menu-separator"></div>
+      <button class="menu-item" data-action="toggle-pin">
+        <span class="menu-label">窗口置顶</span>
+        <span class="menu-check" data-check="pinned">✓</span>
+      </button>
+      <button class="menu-item" data-action="reset-window">
+        <span class="menu-label">重置位置与大小</span>
+      </button>
+      <div class="menu-separator"></div>
+      <button class="menu-item" data-action="hide">
+        <span class="menu-label">隐藏到托盘</span>
+      </button>
+      <button class="menu-item" data-action="quit">
+        <span class="menu-label">退出 Drift</span>
+      </button>
+    </nav>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
